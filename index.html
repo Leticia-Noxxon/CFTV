@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title> Relatório de Monitoramento CFTV</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; }
+body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; background:#fff; color:#000; }
+.container { max-width: calc(100vw - 4cm); margin:0 auto; padding:0; }
+.top-bar { display:flex; justify-content:space-between; align-items:center; padding:1.5rem 0; }
+.top-bar h1 { font-weight:700; font-size:16px; color:#5A6072; margin:0; }
+.search-prefixo { display:flex; align-items:center; }
+.search-prefixo input[type="text"] { border:1px solid #CCC; border-radius:4px; padding:6px 12px; font-size:14px; width:200px; outline-offset:2px; }
+.search-prefixo label { margin-right:8px; font-weight:700; font-size:14px; color:#000; }
+.filters-row { display:flex; gap:1rem; margin-bottom:1rem; align-items:center; }
+#filtroMes, #filtroGaragem { border:1px solid #D0D0D0; border-radius:4px; padding:6px 10px; font-size:14px; cursor:pointer; }
+#filtroMes { width:110px; }
+#filtroGaragem { min-width:200px; }
+#btnPesquisar { background-color:#1C6BB0; border:none; color:white; font-weight:700; padding:8px 20px; border-radius:4px; cursor:pointer; font-size:14px; }
+#btnPesquisar:hover { background-color:#155a8a; }
+.month-bar { background-color:#F5F5F5; padding:10px 0; text-align:center; font-weight:700; font-size:14px; color:#333; margin-bottom:0.8rem; }
+.export-search-row { display:flex; justify-content:space-between; align-items:center; border:1px solid #F9F9F9; background:#fff; padding:10px 1rem; margin-bottom:0.5rem; border-radius:4px; }
+.export-buttons button { border:1px solid #F9F9F9; background:#fff; color:#1C6BB0; font-weight:700; padding:6px 14px; border-radius:4px; cursor:pointer; margin-right:10px; font-size:14px; }
+.export-buttons button:hover { background-color:#E6F0FA; }
+.legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+.export-legend {
+    font-size: 12px;
+}
+#relatorio-container { display:flex; border:1px solid #DDD; border-radius:4px; min-width:600px; background:white; }
+
+/* GARAGEM / PREFIXO CONTROLAM A BORDA */
+#relatorio-fixo { flex:0 0 auto; background:white; }
+#relatorio-fixo table { border-collapse:collapse; }
+#relatorio-fixo th,
+#relatorio-fixo td {
+    text-align:center;
+    vertical-align: middle;
+    border-right:1px solid #DDD;
+    border-bottom:1px solid #DDD;
+    padding:0;
+}
+#relatorio-fixo th:nth-child(1),
+#relatorio-fixo td:nth-child(1) { width:200px; }
+#relatorio-fixo th:nth-child(2),
+#relatorio-fixo td:nth-child(2) { width:120px; }
+
+/* DATAS */
+#relatorio-dias { overflow-x:auto; flex:1 1 auto; background:white; border-left:1px solid #DDD; }
+#relatorio-dias table { border-collapse:collapse; width:100%; table-layout:fixed; }
+#relatorio-dias th,
+#relatorio-dias td {
+    border:none;
+    padding:0;
+    text-align: center;
+    vertical-align: middle;
+    box-shadow:
+        inset -1px 0 0 #DDD,
+        inset 0 -1px 0 #DDD;
+}
+
+/* ALTURA ÚNICA */
+#relatorio-fixo table th, #relatorio-fixo table td,
+#relatorio-dias table th, #relatorio-dias table td {
+    height:35px;
+    line-height:32px;
+    font-size:13px;
+}
+
+/* STATUS */
+.status-box {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:18px;
+    height:18px;
+    margin:auto;
+    border-radius:4px;
+}
+.status-ok { background-color:#85c285; }
+.status-inativo { background-color:#f08080; }
+
+/* MANUTENCAO */
+.status-manut { background-color:#337AB7; width:10px; height:10px; border-radius:50%; position:absolute; top:0; right:0; }
+
+/* CARTÃO DE MANUTENÇÃO */
+.manut-card-flutuante {
+    position: absolute;
+    top: 20px; /* logo abaixo da bolinha */
+    right: 0;
+    width: 180px;
+    padding: 10px;
+    background-color: #f0f8ff;
+    border: 1px solid #337AB7;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    font-size: 12px;
+    color: #000;
+    z-index: 10;
+    display: none; /* escondido por padrão */
+}
+
+
+.paginacao-container { max-width: calc(100vw - 4cm); margin:0 auto 2rem; padding-top:10px; display:flex; justify-content:space-between; font-size:13px; color:#8B8B8B; font-weight:600; }
+#infoPaginacao { line-height:30px; }
+#paginacao button { background:none; border:1px solid #DDD; color:#337AB7; padding:4px 9px; margin:0 2px; border-radius:4px; font-weight:600; cursor:pointer; min-width:32px; }
+#paginacao button.active { background-color:#337AB7; color:white; border-color:#337AB7; }
+#paginacao button:disabled { opacity:0.5; cursor:default; }
+#paginacao button:hover:not(:disabled):not(.active) { background-color:#E6F0FA; }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <div class="top-bar">
+    <h1>Relatório de Monitoramento CFTV</h1>
+    <div class="search-prefixo">
+      <label for="searchPrefixo">Pesquisar:</label>
+      <input type="text" id="searchPrefixo" placeholder=" Digite o prefixo..." />
+    </div>
+  </div>
+
+  <div class="filters-row">
+    <select id="filtroMes"></select>
+    <select id="filtroGaragem"></select>
+    <button id="btnPesquisar">Pesquisar</button>
+  </div>
+
+  <div class="month-bar">Dezembro de 2025</div>
+
+  <div class="export-search-row">
+    <div class="export-buttons">
+      <button id="btnExportarExcel">Exportar Excel</button>
+    </div>
+  <div class="export-legend">
+    <span class="legend-dot" id="filtroVermelho" style="background:#f08080; cursor:pointer;"></span> Indisponível &nbsp;|&nbsp;
+    <span class="legend-dot" id="filtroVerde" style="background:#85c285; cursor:pointer;"></span> Funcionando &nbsp;|&nbsp;
+    <span class="legend-dot" id="btnFiltroManut" style="background:#337AB7; cursor:pointer;"></span> Manutenção
+  </div>
+ </div>
+
+
+  <div id="relatorio-container">
+    <div id="relatorio-fixo">
+      <table>
+        <thead>
+          <tr><th>Garagem</th><th>Prefixo</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="relatorio-dias">
+      <table>
+        <thead>
+          <tr>
+            <th>01</th><th>02</th><th>03</th><th>04</th><th>05</th><th>06</th><th>07</th><th>08</th><th>09</th><th>10</th>
+            <th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th>
+            <th>21</th><th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th><th>28</th><th>29</th><th>30</th><th>31</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="paginacao-container">
+    <div id="infoPaginacao"></div>
+    <div id="paginacao"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script>
+let dadosOriginais=[], manutencaoData=[], mapaPrefixos={}, dadosFiltrados=[], paginaAtual=1, linhasPorPagina=20, paginaBloco=1;
+let ordemGaragemAsc = true;
+
+async function carregarFiltros(){
+  const res=await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Pagina1');
+  const data=await res.json();
+  dadosOriginais=data.map(i=>({
+    DATA:i.DATA||"", PREFIXO:i.PREFIXO||"", EMPRESA:i.EMPRESA||"", STATUS:i.STATUS?.trim().toLowerCase()||"inativo"
+  }));
+
+  const manutRes=await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Manutencao');
+  const manutDataRaw = await manutRes.json();
+  manutencaoData = manutDataRaw.map(i=>({Data:i.Data||"", Prefixo:i.Prefixo||"", Garagem:i.Garagem||"", Nome:i.Nome||"", E:i.E||"", F:i.F||"", G:i.G||"", H:i.H||"", I:i.I||"", J:i.J||"", K:i.K||"", L:i.L||"", M:i.M||"", N:i.N||"", O:i.O||"", P:i.P||""}));
+
+  document.getElementById('filtroMes').innerHTML='<option value="12/25">Dezembro de 2025</option>';
+  const garagens=[...new Set(dadosOriginais.map(d=>d.EMPRESA))];
+  const sel=document.getElementById('filtroGaragem');
+  sel.innerHTML='<option value="">Todas</option>';
+  garagens.forEach(g=>sel.innerHTML+=`<option>${g}</option>`);
+  montarMapa();
+}
+
+function filtrarManutencao() {
+    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
+        const prefixo = key.split('|')[1];
+        return manutencaoData.some(m => (m.Prefixo || '').trim().toLowerCase() === prefixo.toLowerCase());
+    });
+    paginaAtual = 1;
+    paginaBloco = 1;
+    renderizarTabela();
+    renderizarPaginacao();
+}
+
+
+function montarMapa(){
+  mapaPrefixos={};
+  dadosOriginais.forEach(i=>{
+    const k=`${i.EMPRESA}|${i.PREFIXO}`;
+    mapaPrefixos[k]=mapaPrefixos[k]||{};
+    if(i.DATA) mapaPrefixos[k][parseInt(i.DATA.split('/')[0])]=i.STATUS;
+  });
+  dadosFiltrados=Object.keys(mapaPrefixos);
+  renderizarTabela(); renderizarPaginacao();
+}
+
+function aplicarFiltros(){
+  const g=document.getElementById('filtroGaragem').value.toLowerCase();
+  const p=document.getElementById('searchPrefixo').value.toLowerCase();
+  dadosFiltrados=Object.keys(mapaPrefixos).filter(k=>{
+    const [ga,pr]=k.split('|');
+    return (!g||ga.toLowerCase().includes(g)) && (!p||pr.toLowerCase().includes(p));
+  });
+  paginaAtual=1; paginaBloco=1;
+  renderizarTabela(); renderizarPaginacao();
+}
+
+function normalizarData(data) {
+  if(!data) return '';
+  const partes = data.includes('-') ? data.split('-') : data.split('/');
+  let dia, mes, ano;
+  if(partes[0].length===4){
+    ano = partes[0]; mes = partes[1]; dia = partes[2];
+  } else {
+    dia = partes[0]; mes = partes[1]; ano = partes[2];
+  }
+  if(dia.length===1) dia='0'+dia;
+  if(mes.length===1) mes='0'+mes;
+  return `${dia}/${mes}/${ano}`;
+}
+
+function renderizarTabela(){
+  const tf=document.querySelector('#relatorio-fixo tbody');
+  const td=document.querySelector('#relatorio-dias tbody');
+  tf.innerHTML=''; td.innerHTML='';
+
+  const datasRelatorio = Array.from({length:31}, (_,i)=> (i+1).toString().padStart(2,'0') + '/12/2025');
+
+  const ini=(paginaAtual-1)*linhasPorPagina;
+  const fim=Math.min(ini+linhasPorPagina,dadosFiltrados.length);
+
+  for(let i=ini;i<fim;i++){
+    const [g,p]=dadosFiltrados[i].split('|');
+
+    const trf=document.createElement('tr');
+    trf.innerHTML=`<td>${g}</td><td>${p}</td>`;
+    tf.appendChild(trf);
+
+    const trd=document.createElement('tr');
+    for(let d=0; d<31; d++){
+      const status=mapaPrefixos[dadosFiltrados[i]][d+1];
+
+      let conteudo='-';
+      if(status==='ok') conteudo=`<span class="status-box status-ok"></span>`;
+      else if(status==='inativo') conteudo=`<span class="status-box status-inativo"></span>`;
+
+      const existeManut = manutencaoData.some(m=>{
+        const prefixo = (m.Prefixo||'').trim().toLowerCase();
+        const dataManut = normalizarData(m.Data);
+        return prefixo===p.trim().toLowerCase() && dataManut===datasRelatorio[d];
+      });
+      if(existeManut){
+        conteudo=`<div style="position:relative;">${conteudo}<span class="status-manut"></span></div>`;
+      }
+
+      trd.innerHTML+=`<td>${conteudo}</td>`;
+    }
+    td.appendChild(trd);
+  }
+}
+
+
+function renderizarPaginacao(){
+  const pagDiv=document.getElementById('paginacao');
+  const infoPag=document.getElementById('infoPaginacao');
+  const totalPag=Math.ceil(dadosFiltrados.length/linhasPorPagina);
+  if(dadosFiltrados.length===0){ 
+    infoPag.textContent="Nenhum registro"; 
+    pagDiv.innerHTML=""; 
+    return; 
+  }
+
+  const inicio=(paginaAtual-1)*linhasPorPagina+1;
+  const fim=Math.min(paginaAtual*linhasPorPagina,dadosFiltrados.length);
+  infoPag.textContent=`Mostrando de ${inicio} até ${fim} de ${dadosFiltrados.length}`;
+
+  pagDiv.innerHTML='';
+
+  const btnAnterior=document.createElement('button'); 
+  btnAnterior.textContent="Anterior";
+  btnAnterior.disabled=paginaBloco===1;
+  btnAnterior.addEventListener('click',()=>{ if(paginaBloco>1){ paginaBloco--; paginaAtual=(paginaBloco-1)*4+1; renderizarTabela(); renderizarPaginacao(); } });
+  pagDiv.appendChild(btnAnterior);
+
+  const inicioBloco=(paginaBloco-1)*4+1;
+  const fimBloco=Math.min(paginaBloco*4,totalPag);
+  for(let p=inicioBloco;p<=fimBloco;p++){
+    const btn=document.createElement('button'); 
+    btn.textContent=p;
+    if(p===paginaAtual){ btn.classList.add('active'); btn.disabled=true; }
+    btn.addEventListener('click',()=>{ paginaAtual=p; renderizarTabela(); renderizarPaginacao(); });
+    pagDiv.appendChild(btn);
+  }
+
+  const btnProximo=document.createElement('button'); 
+  btnProximo.textContent="Próximo";
+  btnProximo.disabled=fimBloco>=totalPag;
+  btnProximo.addEventListener('click',()=>{ if(fimBloco<totalPag){ paginaBloco++; paginaAtual=(paginaBloco-1)*4+1; renderizarTabela(); renderizarPaginacao(); } });
+  pagDiv.appendChild(btnProximo);
+}
+
+document.getElementById('searchPrefixo').addEventListener('input', aplicarFiltros);
+document.getElementById('filtroGaragem').addEventListener('change', aplicarFiltros);
+
+document.getElementById('btnExportarExcel').addEventListener('click', () => {
+    const wb = XLSX.utils.book_new();
+    wb.Props = { Title: "Relatório Diário", CreatedDate: new Date() };
+
+    const ws_data = [];
+    const dias = Array.from({length:31}, (_,i)=> (i+1).toString().padStart(2,'0'));
+    ws_data.push(['Garagem','Prefixo', ...dias]);
+
+    dadosFiltrados.forEach(key => {
+        const [g,p] = key.split('|');
+        const row = [g,p];
+        for(let d=1; d<=31; d++){
+            const s = mapaPrefixos[key][d];
+            if(s==='ok') row.push('OK');
+            else if(s==='inativo') row.push('Inativo');
+            else row.push('-');
+        }
+        ws_data.push(row);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "Relatorio");
+    XLSX.writeFile(wb, "Relatorio_Diario.xlsx");
+});
+
+let cardFlutuante = document.createElement('div');
+cardFlutuante.className = 'manut-card-flutuante';
+document.body.appendChild(cardFlutuante);
+
+document.querySelector('#relatorio-dias').addEventListener('click', function(e){
+    const manut = e.target.closest('.status-manut');
+    if(!manut) return;
+
+    if(cardFlutuante.style.display==='block'){
+        cardFlutuante.style.display='none';
+        return;
+    }
+
+    const tr = manut.closest('tr');
+    const indexLinha = Array.from(tr.parentElement.children).indexOf(tr);
+    const prefixo = document.querySelectorAll('#relatorio-fixo tbody tr')[indexLinha].children[1].textContent.trim();
+
+    const indexTd = Array.from(tr.children).indexOf(manut.closest('td'));
+    const dia = (indexTd + 1).toString().padStart(2,'0') + '/12/2025';
+
+    const manutRegistro = manutencaoData.find(m => {
+        const mPrefixo = (m['Prefixo'] || '').trim().toLowerCase();
+        const mData = normalizarData(m['Data'] || '');
+        return mPrefixo === prefixo.toLowerCase() && mData === dia;
+    });
+
+    if(!manutRegistro){
+        cardFlutuante.innerHTML = `Sem dados da manutenção`;
+    } else {
+        const tecnico = manutRegistro['Nome'] || '';
+
+        const problemasList = ['E','G','I','K','M','O']
+            .map(c => manutRegistro[c])
+            .filter(v => v && v.trim() !== '')
+            .join(', ');
+
+
+        const problemasPossiveis = [
+            "Sem gravação de imagens",
+            "Câmera sem cartão de memória",
+            "Câmera inoperante",
+            "Câmera mal reposicionada",
+            "Câmera não fixada corretamente",
+            "Switch não fixado corretamente",
+            "Switch apresentando falha",
+            "Falha na conexão dos cabos",
+            "Configuração incorreta da câmera",
+            "Câmera desligada manualmente",
+            "Câmera com sinal de vandalismo",
+            "Nenhuma anomalia identificada"
+        ];
+
+        const problemasUnicos = problemasPossiveis.filter(p => problemasList.includes(p));
+          
+        const problemasFormatados = problemasUnicos.map(p => `• ${p}`).join('<br>');
+
+        //const acoes = ['F','H','J','L','N','P']
+          // .map(c => manutRegistro[c])
+           // .filter(v => v && v.trim() !== '')
+          //  .join(' ');
+        const acoesPossiveis = [
+            "Normalização da gravação de imagens",
+            "Inserção do cartão de memória",
+            "Substituição da câmera defeituosa",
+            "Reposicionamento adequado da câmera",
+            "Fixação adequada da câmera",
+            "Fixação adequada do switch",
+            "Correção da falha de comunicação do switch",
+            "Correção na conexão dos cabos",
+            "Correção e ajuste da configuração da câmera",
+            "Ativação da câmera",
+            "Câmera retirada para manutenção",
+            "Nenhuma ação realizada"
+    ];   
+    const textoAcoes = manutRegistro
+      ? ['F','H','J','L','N','P']
+        .map(c => (manutRegistro[c] || ''))
+        .join(' ')
+        .toLowerCase()
+      : '';  
+
+    const acoesEncontradas = acoesPossiveis.filter(acao =>
+      textoAcoes.includes(acao.toLowerCase()));
+
+    const acoesUnicas = [...new Set(acoesEncontradas)];  
+
+    const acoesFormatadas = acoesUnicas.length
+      ? acoesUnicas.map(a => `• ${a}`).join('<br>')
+      : 'Sem ações registradas';
+    
+  
+        cardFlutuante.style.width = '280px';
+        cardFlutuante.innerHTML = `
+            <b>Técnico:</b> ${tecnico}<br><br>
+            <b>Problemas Detectados:</b><br>${problemasFormatados}<br><br>
+            <b>Ações:</b><br>${acoesFormatadas}
+        `;
+    }
+
+    const rect = manut.getBoundingClientRect();
+    cardFlutuante.style.top = (rect.bottom + window.scrollY + 5) + 'px';
+    cardFlutuante.style.left = (rect.left + window.scrollX) + 'px';
+    cardFlutuante.style.display = 'block';
+});
+
+// Resto dos filtros e botões permanece igual
+let filtroAtivo = null;
+function aplicarFiltroToggle(tipo){
+    if(filtroAtivo === tipo){
+        filtroAtivo = null;
+        dadosFiltrados = Object.keys(mapaPrefixos);
+    } else {
+        filtroAtivo = tipo;
+        dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
+            const prefixo = key.split('|')[1].toLowerCase();
+            if(tipo === 'manut'){
+                return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
+            } else if(tipo === 'verde'){
+                return Object.values(mapaPrefixos[key]).some(s => s === 'ok');
+            } else if(tipo === 'vermelho'){
+                return Object.values(mapaPrefixos[key]).some(s => s === 'inativo');
+            }
+        });
+    }
+    paginaAtual = 1;
+    paginaBloco = 1;
+    renderizarTabela();
+    renderizarPaginacao();
+}
+
+document.getElementById('filtroVerde').addEventListener('click', ()=>aplicarFiltroToggle('verde'));
+document.getElementById('filtroVermelho').addEventListener('click', ()=>aplicarFiltroToggle('vermelho'));
+document.getElementById('btnFiltroManut').addEventListener('click', function(){
+    if(filtroAtivo === 'manut'){
+        filtroAtivo = null;
+        dadosFiltrados = Object.keys(mapaPrefixos);
+    } else {
+        filtroAtivo = 'manut';
+        dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
+            const prefixo = key.split('|')[1].toLowerCase();
+            return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
+        });
+    }
+    paginaAtual = 1;
+    paginaBloco = 1;
+    renderizarTabela();
+    renderizarPaginacao();
+});
+
+document.addEventListener('click', function(e){
+    if(!e.target.closest('.status-manut')){
+        cardFlutuante.style.display='none';
+    }
+});
+
+document.getElementById('btnFiltroManut').addEventListener('click', function(){
+    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
+        const prefixo = key.split('|')[1].toLowerCase();
+        return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
+    });
+    paginaAtual = 1;
+    paginaBloco = 1;
+    renderizarTabela();
+    renderizarPaginacao();
+});
+
+carregarFiltros();
+</script>
+</body>
+</html>
