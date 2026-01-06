@@ -51,13 +51,18 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 #relatorio-fixo th:nth-child(1),
 #relatorio-fixo td:nth-child(1) { width:200px; }
 #relatorio-fixo th:nth-child(2),
-#relatorio-fixo td:nth-child(2) { width:120px; }
+#relatorio-fixo td:nth-child(2) { width:100px; }
+#relatorio-fixo th:nth-child(3),
+#relatorio-fixo td:nth-child(3) { width:80px; }
 
 /* DATAS */
 #relatorio-dias { overflow-x:auto; flex:1 1 auto; background:white; border-left:1px solid #DDD; }
 #relatorio-dias table { border-collapse:collapse; width:100%; table-layout:fixed; }
 #relatorio-dias th,
 #relatorio-dias td {
+    width: 30px;
+    min-width: 30px;
+    max-width: 30px;
     border:none;
     padding:0;
     text-align: center;
@@ -135,7 +140,7 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     <button id="btnPesquisar">Pesquisar</button>
   </div>
 
-  <div class="month-bar">Dezembro de 2025</div>
+  <div class="month-bar"></div>
 
   <div class="export-search-row">
     <div class="export-buttons">
@@ -143,7 +148,7 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     </div>
   <div class="export-legend">
     <span class="legend-dot" id="filtroVermelho" style="background:#f08080; cursor:pointer;"></span> Indisponível &nbsp;|&nbsp;
-    <span class="legend-dot" id="filtroVerde" style="background:#85c285; cursor:pointer;"></span> Funcionando &nbsp;|&nbsp;
+    <span class="legend-dot" id="filtroVerde" style="background:#85c285; cursor:pointer;"></span> Operante &nbsp;|&nbsp;
     <span class="legend-dot" id="btnFiltroManut" style="background:#337AB7; cursor:pointer;"></span> Manutenção
   </div>
  </div>
@@ -153,7 +158,11 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     <div id="relatorio-fixo">
       <table>
         <thead>
-          <tr><th>Garagem</th><th>Prefixo</th></tr>
+          <tr>
+            <th id="thGaragem" style="cursor:pointer;">Garagem</th>
+            <th id="thPrefixo" style="cursor:pointer;">Prefixo</th>
+            <th id="thOnline" style="cursor:pointer;">Operante</th>
+          </tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -184,25 +193,93 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 <script>
 let dadosOriginais=[], manutencaoData=[], mapaPrefixos={}, dadosFiltrados=[], paginaAtual=1, linhasPorPagina=20, paginaBloco=1;
 let ordemGaragemAsc = true;
+let ordemOriginal = [];
+let ordenacaoAtiva = null;
 
-async function carregarFiltros(){
-  const res=await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Pagina1');
-  const data=await res.json();
-  dadosOriginais=data.map(i=>({
-    DATA:i.DATA||"", PREFIXO:i.PREFIXO||"", EMPRESA:i.EMPRESA||"", STATUS:i.STATUS?.trim().toLowerCase()||"inativo"
-  }));
+async function carregarFiltros() {
+    const res = await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Pagina1');
+    const data = await res.json();
+    dadosOriginais = data.map(i => ({
+        DATA: i.DATA || "",
+        PREFIXO: i.PREFIXO || "",
+        EMPRESA: i.EMPRESA || "",
+        STATUS: i.STATUS?.trim().toLowerCase() || "inativo",
+        MES: i.MES || i.J || ""  // coluna MES (ou J)
+    }));
 
-  const manutRes=await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Manutencao');
-  const manutDataRaw = await manutRes.json();
-  manutencaoData = manutDataRaw.map(i=>({Data:i.Data||"", Prefixo:i.Prefixo||"", Garagem:i.Garagem||"", Nome:i.Nome||"", E:i.E||"", F:i.F||"", G:i.G||"", H:i.H||"", I:i.I||"", J:i.J||"", K:i.K||"", L:i.L||"", M:i.M||"", N:i.N||"", O:i.O||"", P:i.P||""}));
+    const manutRes = await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Manutencao');
+    const manutDataRaw = await manutRes.json();
+    manutencaoData = manutDataRaw.map(i => ({
+        Data: i.Data || "", Prefixo: i.Prefixo || "", Garagem: i.Garagem || "", Nome: i.Nome || "",
+        E: i.E || "", F: i.F || "", G: i.G || "", H: i.H || "", I: i.I || "", J: i.J || "",
+        K: i.K || "", L: i.L || "", M: i.M || "", N: i.N || "", O: i.O || "", P: i.P || ""
+    }));
 
-  document.getElementById('filtroMes').innerHTML='<option value="12/25">Dezembro de 2025</option>';
-  const garagens=[...new Set(dadosOriginais.map(d=>d.EMPRESA))];
-  const sel=document.getElementById('filtroGaragem');
-  sel.innerHTML='<option value="">Todas</option>';
-  garagens.forEach(g=>sel.innerHTML+=`<option>${g}</option>`);
-  montarMapa();
+    // --- FILTRO DE MESES ---
+    const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
+    mesesUnicos.sort((a,b) => {
+        // converter "MM/AA" em número para ordenar corretamente
+        const [ma, aa] = a.split('/').map(Number);
+        const [mb, ab] = b.split('/').map(Number);
+        return (aa*100 + ma) - (ab*100 + mb);
+    });
+
+    const selMes = document.getElementById('filtroMes');
+    selMes.innerHTML = '';
+    mesesUnicos.forEach(m => {
+        const texto = formatarMes(m); // função que transforma "12/25" em "Dezembro de 2025"
+        selMes.innerHTML += `<option value="${m}">${texto}</option>`;
+    });
+
+    // Selecionar automaticamente o último mês
+    const ultimoMes = mesesUnicos[mesesUnicos.length - 1];
+    if(ultimoMes) {
+        selMes.value = ultimoMes;
+        atualizarTituloMes(ultimoMes);
+        inicializarRelatorio(ultimoMes);
+    } else {
+        document.querySelector('.month-bar').textContent = "Sem dados registrados";
+    }
+
+    // Garagens
+    const garagens = [...new Set(dadosOriginais.map(d => d.EMPRESA))];
+    const selGaragem = document.getElementById('filtroGaragem');
+    selGaragem.innerHTML = '<option value="">Todas</option>';
+    garagens.forEach(g => selGaragem.innerHTML += `<option>${g}</option>`);
 }
+
+// converte "MM/AA" em "Nome do mês de AAAA"
+function formatarMes(mesStr) {
+    const [mm, aa] = mesStr.split('/');
+    const meses = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+    const mesNome = meses[Number(mm)-1] || mm;
+    const ano = Number("20"+aa); // ex: "25" -> 2025
+    return `${mesNome} de ${ano}`;
+}
+
+// atualiza o título da página
+function atualizarTituloMes(mesStr) {
+    document.querySelector('.month-bar').textContent = formatarMes(mesStr);
+}
+
+// filtra tabela pelo mês
+function aplicarFiltroMes(mes) {
+    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
+        const [_, prefixo] = key.split('|');
+        return dadosOriginais.some(d => d.PREFIXO === prefixo && d.MES === mes);
+    });
+
+    paginaAtual = 1;
+    paginaBloco = 1;
+    if(dadosFiltrados.length === 0){
+        document.querySelector('.month-bar').textContent = "Sem dados registrados";
+    } else {
+        atualizarTituloMes(mes);
+    }
+    renderizarTabela();
+    renderizarPaginacao();
+}
+
 
 function filtrarManutencao() {
     dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
@@ -215,17 +292,42 @@ function filtrarManutencao() {
     renderizarPaginacao();
 }
 
+function obterMesAnoSelecionado() {
+  const mesStr = document.getElementById('filtroMes').value; // ex: "01/26"
+  if (!mesStr) return null;
 
-function montarMapa(){
-  mapaPrefixos={};
-  dadosOriginais.forEach(i=>{
-    const k=`${i.EMPRESA}|${i.PREFIXO}`;
-    mapaPrefixos[k]=mapaPrefixos[k]||{};
-    if(i.DATA) mapaPrefixos[k][parseInt(i.DATA.split('/')[0])]=i.STATUS;
-  });
-  dadosFiltrados=Object.keys(mapaPrefixos);
-  renderizarTabela(); renderizarPaginacao();
+  const [mm, aa] = mesStr.split('/');
+  return {
+    mes: mm,
+    ano: '20' + aa
+  };
 }
+
+function montarMapa(mesSelecionado) {
+    mapaPrefixos = {};
+    dadosOriginais.forEach(i => {
+        // só considera registros do mês selecionado
+        if(mesSelecionado && i.MES !== mesSelecionado) return;
+
+        const k = `${i.EMPRESA}|${i.PREFIXO}`;
+        mapaPrefixos[k] = mapaPrefixos[k] || {};
+        if(i.DATA) {
+            const dia = parseInt(i.DATA.split('/')[0]);
+            mapaPrefixos[k][dia] = i.STATUS;
+        }
+    });
+}
+
+function inicializarRelatorio(mes) {
+    montarMapa(mes); // ← ISSO estava faltando
+    dadosFiltrados = Object.keys(mapaPrefixos);
+    ordemOriginal = [...dadosFiltrados];
+    paginaAtual = 1;
+    paginaBloco = 1;
+    renderizarTabela();
+    renderizarPaginacao();
+}
+
 
 function aplicarFiltros(){
   const g=document.getElementById('filtroGaragem').value.toLowerCase();
@@ -252,21 +354,96 @@ function normalizarData(data) {
   return `${dia}/${mes}/${ano}`;
 }
 
+function calcularOnline(statusPorDia){
+  const valores = Object.values(statusPorDia);
+  const total = valores.filter(v => v === 'ok' || v === 'inativo').length;
+  if(total === 0) return '0.00%';
+  const ok = valores.filter(v => v === 'ok').length;
+  const valor = (ok / total) * 100;
+  return Number.isInteger(valor)
+    ? valor + '%'
+    : valor.toFixed(2) + '%';
+}
+
+function onlineNumerico(statusPorDia){
+  const valores = Object.values(statusPorDia);
+  const total = valores.filter(v => v === 'ok' || v === 'inativo').length;
+  if(total === 0) return 0;
+  const ok = valores.filter(v => v === 'ok').length;
+  return (ok / total) * 100;
+}
+
+function ordenarPorOnline(tipo){
+  if(ordenacaoAtiva === tipo){
+   dadosFiltrados = [...ordemOriginal];
+   ordenacaoAtiva = null;
+  } else {
+   ordenacaoAtiva = tipo;
+   dadosFiltrados.sort((a,b)=>{
+    const aVal = onlineNumerico(mapaPrefixos[a]);
+    const bVal = onlineNumerico(mapaPrefixos[b]);
+    return tipo === 'asc' ? aVal - bVal : bVal - aVal;
+     });
+  }   
+  paginaAtual = 1;
+  paginaBloco = 1;
+  renderizarTabela();
+  renderizarPaginacao();
+}
+
+function ordenarColuna(tipo, campo){
+  const chave = tipo + campo;
+  if(ordenacaoAtiva === chave){
+    dadosFiltrados = [...ordemOriginal];
+    ordenacaoAtiva = null;
+  } else if(ordenacaoAtiva === 'desc' + campo){
+    ordenacaoAtiva = chave;
+    dadosFiltrados.reverse();
+  } else {
+    ordenacaoAtiva = chave;
+    dadosFiltrados.sort((a,b)=>{
+      const [ga,pa] = a.split('|');
+      const [gb,pb] = b.split('|');
+      let va, vb;
+      if(campo === 'garagem'){
+        va = ga.toLowerCase();
+        vb = gb.toLowerCase();
+      } else if(campo === 'prefixo'){
+        va = pa.toLowerCase();
+        vb = pb.toLowerCase();
+      } else if(campo === 'online'){
+        va = onlineNumerico(mapaPrefixos[a]);
+        vb = onlineNumerico(mapaPrefixos[b]); 
+      }
+      return tipo === 'asc' 
+        ? (va > vb ? 1 : va < vb ? -1 : 0)
+        : (va < vb ? 1 : va > vb ? -1 : 0);
+    });
+  }  
+  paginaAtual = 1;
+  paginaBloco = 1;
+  renderizarTabela();
+  renderizarPaginacao();
+}
+
 function renderizarTabela(){
   const tf=document.querySelector('#relatorio-fixo tbody');
   const td=document.querySelector('#relatorio-dias tbody');
   tf.innerHTML=''; td.innerHTML='';
 
-  const datasRelatorio = Array.from({length:31}, (_,i)=> (i+1).toString().padStart(2,'0') + '/12/2025');
+  const { mes, ano } = obterMesAnoSelecionado() || {};
+  const datasRelatorio = Array.from({length:31}, (_,i)=> 
+    (i+1).toString().padStart(2,'0') + `/${mes}/${ano}`
+  );
 
   const ini=(paginaAtual-1)*linhasPorPagina;
   const fim=Math.min(ini+linhasPorPagina,dadosFiltrados.length);
 
   for(let i=ini;i<fim;i++){
     const [g,p]=dadosFiltrados[i].split('|');
-
+    const Online = calcularOnline(mapaPrefixos[dadosFiltrados[i]]);
     const trf=document.createElement('tr');
-    trf.innerHTML=`<td>${g}</td><td>${p}</td>`;
+    trf.innerHTML=`<td>${g}</td><td>${p}</td><td>${Online}</td>`;
     tf.appendChild(trf);
 
     const trd=document.createElement('tr');
@@ -334,6 +511,13 @@ function renderizarPaginacao(){
 
 document.getElementById('searchPrefixo').addEventListener('input', aplicarFiltros);
 document.getElementById('filtroGaragem').addEventListener('change', aplicarFiltros);
+document.getElementById('filtroMes').addEventListener('change', (e) => {
+  const mes = e.target.value;
+  if(!mes) return;
+  atualizarTituloMes(mes);
+  inicializarRelatorio(mes);
+});
+
 
 document.getElementById('btnExportarExcel').addEventListener('click', () => {
     const wb = XLSX.utils.book_new();
@@ -378,7 +562,8 @@ document.querySelector('#relatorio-dias').addEventListener('click', function(e){
     const prefixo = document.querySelectorAll('#relatorio-fixo tbody tr')[indexLinha].children[1].textContent.trim();
 
     const indexTd = Array.from(tr.children).indexOf(manut.closest('td'));
-    const dia = (indexTd + 1).toString().padStart(2,'0') + '/12/2025';
+    const { mes, ano } = obterMesAnoSelecionado() || {};
+    const dia = (indexTd + 1).toString().padStart(2,'0') + `/${mes}/${ano}`;
 
     const manutRegistro = manutencaoData.find(m => {
         const mPrefixo = (m['Prefixo'] || '').trim().toLowerCase();
@@ -490,8 +675,21 @@ function aplicarFiltroToggle(tipo){
     renderizarPaginacao();
 }
 
-document.getElementById('filtroVerde').addEventListener('click', ()=>aplicarFiltroToggle('verde'));
-document.getElementById('filtroVermelho').addEventListener('click', ()=>aplicarFiltroToggle('vermelho'));
+document.getElementById('filtroVerde').addEventListener('click', ()=>ordenarPorOnline('desc'));
+document.getElementById('filtroVermelho').addEventListener('click', ()=>ordenarPorOnline('asc'));
+document.getElementById('thOnline').addEventListener('click', () => {
+  const tipo = ordenacaoAtiva?.includes('online') ? 'desc' : 'asc';
+  ordenarColuna(tipo, 'online');
+});  
+document.getElementById('thPrefixo').addEventListener('click', () => {
+  const tipo = ordenacaoAtiva?.includes('prefixo') ? 'desc' : 'asc';
+  ordenarColuna(tipo, 'prefixo');
+});  
+document.getElementById('thGaragem').addEventListener('click', () => {
+  const tipo = ordenacaoAtiva?.includes('garagem') ? 'desc' : 'asc';
+  ordenarColuna(tipo, 'garagem');
+});
+
 document.getElementById('btnFiltroManut').addEventListener('click', function(){
     if(filtroAtivo === 'manut'){
         filtroAtivo = null;
@@ -515,19 +713,8 @@ document.addEventListener('click', function(e){
     }
 });
 
-document.getElementById('btnFiltroManut').addEventListener('click', function(){
-    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
-        const prefixo = key.split('|')[1].toLowerCase();
-        return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
-    });
-    paginaAtual = 1;
-    paginaBloco = 1;
-    renderizarTabela();
-    renderizarPaginacao();
-});
-
 carregarFiltros();
+
 </script>
 </body>
 </html>
-
