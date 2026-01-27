@@ -193,36 +193,13 @@ function atualizarTituloMes(mes) {
 }
 
 async function fetchSheet(sheetURL) {
-  const res = await fetch(sheetURL.replace("/pubhtml","/pub?output=csv"));
-  const text = await res.text();
-  return Papa.parse(text, { header:true, skipEmptyLines:true }).data;
-}
-
-function inicializarRelatorio(mesSelecionado) {
-    const tbodyFixo = document.querySelector('#relatorio-fixo tbody');
-    const tbodyDias = document.querySelector('#relatorio-dias tbody');
-    tbodyFixo.innerHTML = '';
-    tbodyDias.innerHTML = '';
-
-    dadosFiltrados = dadosOriginais.filter(d => d.MES === mesSelecionado);
-
-    dadosFiltrados.forEach(linha => {
-        const trFixo = document.createElement('tr');
-        trFixo.innerHTML = `
-            <td>${linha.EMPRESA}</td>
-            <td>${linha.PREFIXO}</td>
-            <td>
-                <div class="status-box ${linha.STATUS==='operante'?'status-ok':linha.STATUS==='inativo'?'status-inativo':'status-manut'}"></div>
-            </td>
-        `;
-        tbodyFixo.appendChild(trFixo);
-
-        const trDias = document.createElement('tr');
-        for(let i=1;i<=31;i++){
-            trDias.innerHTML += `<td></td>`;
-        }
-        tbodyDias.appendChild(trDias);
-    });
+  try {
+    const res = await fetch(sheetURL.replace("/pubhtml","/pub?output=csv"));
+    const text = await res.text();
+    return Papa.parse(text, { header:true, skipEmptyLines:true }).data;
+  } catch (error) {
+    console.error("Erro ao buscar dados:", error);
+  }
 }
 
 async function carregarFiltros() {
@@ -237,72 +214,83 @@ async function carregarFiltros() {
   const dataPagina1 = await fetch(urlPagina1).then(r => r.json());
   const dataManut   = await fetch(urlManut).then(r => r.json());
 
-  console.log("Página1:", dataPagina1.values);
-  console.log("Manut:", dataManut.values);
+  // Mapeando os dados para o formato correto
+  const dadosCFTV = dataPagina1.values.slice(1).map(i => ({
+    DATA: i[0] || "",
+    PREFIXO: i[1] || "",
+    EMPRESA: (i[2] || "").trim(),
+    STATUS: (i[3] || "").toString().trim().toLowerCase() || "inativo",
+    MES: (i[4] || "").trim()  // Apenas trim, sem formatação
+  }));
 
-  // Exemplo: transformar em tabela HTML
-  const tabela = document.getElementById("tabelaPagina1");
-  dataPagina1.values.forEach(linha => {
-    const tr = document.createElement("tr");
-    linha.forEach(celula => {
-      const td = document.createElement("td");
-      td.textContent = celula;
-      tr.appendChild(td);
-    });
-    tabela.appendChild(tr);
+  manutencaoData = dataManut.values.slice(1).map(i => ({
+    DATA: i[0] || "",
+    PREFIXO: i[1] || "",
+    EMPRESA: (i[2] || "").trim(),
+    STATUS: "manut",
+    MES: (i[3] || "").trim()
+  }));
+
+  dadosOriginais = [...dadosCFTV, ...manutencaoData];
+
+  const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
+  mesesUnicos.sort((a,b) => {
+    const [ma, aa] = a.split('/').map(Number);
+    const [mb, ab] = b.split('/').map(Number);
+    return (aa*100 + ma) - (ab*100 + mb);
   });
+
+  const selMes = document.getElementById('filtroMes');
+  selMes.innerHTML = '';
+  mesesUnicos.forEach(m => selMes.innerHTML += `<option value="${m}">${m}</option>`);
+
+  const ultimoMes = mesesUnicos[mesesUnicos.length - 1];
+  if(ultimoMes) {
+    selMes.value = ultimoMes;
+    atualizarTituloMes(ultimoMes);
+    inicializarRelatorio(ultimoMes);
+  } else {
+    document.querySelector('.month-bar').textContent = "Sem dados registrados";
+  }
+
+  const garagens = [...new Set(dadosOriginais.map(d => d.EMPRESA))];
+  const selGaragem = document.getElementById('filtroGaragem');
+  selGaragem.innerHTML = '<option value="">Todas</option>';
+  garagens.forEach(g => selGaragem.innerHTML += `<option>${g}</option>`);
 }
 
+function inicializarRelatorio(mesSelecionado) {
+  const tbodyFixo = document.querySelector('#relatorio-fixo tbody');
+  const tbodyDias = document.querySelector('#relatorio-dias tbody');
+  tbodyFixo.innerHTML = '';
+  tbodyDias.innerHTML = '';
 
-    // ===================== CORREÇÃO AQUI =====================
-    const dadosCFTV = dataPagina1.map(i => ({
-        DATA: i.DATA || "",
-        PREFIXO: i.PREFIXO || "",
-        EMPRESA: (i.EMPRESA || "").trim(),
-        STATUS: (i.STATUS || "").toString().trim().toLowerCase() || "inativo",
-        MES: (i.MES || "").trim()   // <--- apenas trim(), não formatar para evitar filtro falhando
-    }));
+  dadosFiltrados = dadosOriginais.filter(d => d.MES === mesSelecionado);
 
-    manutencaoData = dataManut.map(i => ({
-        DATA: i.DATA || "",
-        PREFIXO: i.PREFIXO || "",
-        EMPRESA: (i.EMPRESA || "").trim(),
-        STATUS: "manut",
-        MES: (i.MES || "").trim()
-    }));
+  dadosFiltrados.forEach(linha => {
+    const trFixo = document.createElement('tr');
+    trFixo.innerHTML = `
+      <td>${linha.EMPRESA}</td>
+      <td>${linha.PREFIXO}</td>
+      <td>
+          <div class="status-box ${linha.STATUS==='operante'?'status-ok':linha.STATUS==='inativo'?'status-inativo':'status-manut'}"></div>
+      </td>
+    `;
+    tbodyFixo.appendChild(trFixo);
 
-    dadosOriginais = [...dadosCFTV, ...manutencaoData];
-    // ==========================================================
-
-    const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
-    mesesUnicos.sort((a,b) => {
-        const [ma, aa] = a.split('/').map(Number);
-        const [mb, ab] = b.split('/').map(Number);
-        return (aa*100 + ma) - (ab*100 + mb);
-    });
-
-    const selMes = document.getElementById('filtroMes');
-    selMes.innerHTML = '';
-    mesesUnicos.forEach(m => selMes.innerHTML += `<option value="${m}">${m}</option>`);
-
-    const ultimoMes = mesesUnicos[mesesUnicos.length - 1];
-    if(ultimoMes) {
-        selMes.value = ultimoMes;
-        atualizarTituloMes(ultimoMes);
-        inicializarRelatorio(ultimoMes);
-    } else {
-        document.querySelector('.month-bar').textContent = "Sem dados registrados";
+    const trDias = document.createElement('tr');
+    for(let i=1;i<=31;i++){
+        trDias.innerHTML += `<td></td>`;
     }
-
-    const garagens = [...new Set(dadosOriginais.map(d => d.EMPRESA))];
-    const selGaragem = document.getElementById('filtroGaragem');
-    selGaragem.innerHTML = '<option value="">Todas</option>';
-    garagens.forEach(g => selGaragem.innerHTML += `<option>${g}</option>`);
+    tbodyDias.appendChild(trDias);
+  });
 }
 
 carregarFiltros();
 </script>
 </body>
 </html>
+
+
 
 
