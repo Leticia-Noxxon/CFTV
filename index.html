@@ -192,35 +192,22 @@ function atualizarTituloMes(mes) {
     document.querySelector('.month-bar').textContent = formatarMes(mes);
 }
 
-async function fetchSheet(sheetURL) {
-  try {
-    const res = await fetch(sheetURL.replace("/pubhtml","/pub?output=csv"));
-    const text = await res.text();
-    return Papa.parse(text, { header:true, skipEmptyLines:true }).data;
-  } catch (error) {
-    console.error("Erro ao buscar dados:", error);
-  }
-}
-
 async function carregarFiltros() {
   const apiKey = "AIzaSyA2_4yYzlkX4ZfYJtTLnGiFNZAXC1lBSq0";
   const sheetId = "1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI";
 
-  // Pega todos os dados da aba Página1
   const urlPagina1 = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Página1?key=${apiKey}`;
-  // Pega todos os dados da aba Manut
   const urlManut   = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Manut?key=${apiKey}`;
 
   const dataPagina1 = await fetch(urlPagina1).then(r => r.json());
   const dataManut   = await fetch(urlManut).then(r => r.json());
 
-  // Mapeando os dados para o formato correto
   const dadosCFTV = dataPagina1.values.slice(1).map(i => ({
     DATA: i[0] || "",
     PREFIXO: i[1] || "",
     EMPRESA: (i[2] || "").trim(),
     STATUS: (i[3] || "").toString().trim().toLowerCase() || "inativo",
-    MES: (i[4] || "").trim()  // Apenas trim, sem formatação
+    MES: (i[4] || "").trim()
   }));
 
   manutencaoData = dataManut.values.slice(1).map(i => ({
@@ -290,6 +277,8 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
+
 
 
 
