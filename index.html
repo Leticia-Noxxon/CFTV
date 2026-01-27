@@ -183,15 +183,53 @@ let ordenacaoAtiva = null;
 
 async function fetchSheet(sheetName) {
   const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
-
   const res = await fetch(sheetURL);
   const text = await res.text();
-
   const data = Papa.parse(text, { header:true, skipEmptyLines:true }).data;
   return data;
 }
 
-// ... (mantém todo o restante do seu código exatamente igual, sem alterar nada na estrutura)
+function formatarMes(mes) {
+    if (!mes) return "";
+    const partes = mes.split('/');
+    if (partes.length === 2) {
+        const [m, a] = partes;
+        return m.padStart(2,'0') + '/' + a;
+    }
+    return mes;
+}
+
+function atualizarTituloMes(mes) {
+    document.querySelector('.month-bar').textContent = "Mês: " + formatarMes(mes);
+}
+
+function inicializarRelatorio(mes) {
+    dadosFiltrados = dadosOriginais.filter(d => d.MES === mes);
+    preencherTabela();
+}
+
+function preencherTabela() {
+    const tbodyFixo = document.querySelector('#relatorio-fixo tbody');
+    const tbodyDias = document.querySelector('#relatorio-dias tbody');
+    tbodyFixo.innerHTML = '';
+    tbodyDias.innerHTML = '';
+
+    dadosFiltrados.forEach(d => {
+        const trFixo = document.createElement('tr');
+        trFixo.innerHTML = `
+            <td>${d.EMPRESA}</td>
+            <td>${d.PREFIXO}</td>
+            <td class="${d.STATUS === 'operante' ? 'status-ok' : 'status-inativo'}"></td>
+        `;
+        tbodyFixo.appendChild(trFixo);
+
+        const trDias = document.createElement('tr');
+        for(let dia=1; dia<=31; dia++) {
+            trDias.innerHTML += `<td></td>`;
+        }
+        tbodyDias.appendChild(trDias);
+    });
+}
 
 async function carregarFiltros() {
     const data = await fetchSheet('Pagina1');
@@ -240,4 +278,6 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
+
 
