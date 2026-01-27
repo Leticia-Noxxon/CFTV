@@ -328,14 +328,18 @@ function montarMapa(mesSelecionado) {
         // só considera registros do mês selecionado
         if(mesSelecionado && i.MES !== mesSelecionado) return;
 
+        if(!i.DATA) return; // ignora linhas sem data
+
+        const dataNormalizada = normalizarData(i.DATA);
+        if(!dataNormalizada) return; // ignora se data for inválida
+
+        const dia = parseInt(dataNormalizada.split('/')[0]);
         const k = `${i.EMPRESA}|${i.PREFIXO}`;
         mapaPrefixos[k] = mapaPrefixos[k] || {};
-        if(i.DATA) {
-            const dia = parseInt(i.DATA.split('/')[0]);
-            mapaPrefixos[k][dia] = i.STATUS;
-        }
+        mapaPrefixos[k][dia] = i.STATUS;
     });
 }
+
 
 function inicializarRelatorio(mes) {
     montarMapa(mes); // ← ISSO estava faltando
@@ -360,18 +364,24 @@ function aplicarFiltros(){
 }
 
 function normalizarData(data) {
-  if(!data) return '';
+  if(!data) return null; // retorna null se não houver data
   const partes = data.includes('-') ? data.split('-') : data.split('/');
+  if(partes.length !== 3) return null;
+
   let dia, mes, ano;
-  if(partes[0].length===4){
+  if(partes[0].length === 4){ // formato YYYY-MM-DD
     ano = partes[0]; mes = partes[1]; dia = partes[2];
   } else {
     dia = partes[0]; mes = partes[1]; ano = partes[2];
   }
+
+  if(!dia || !mes || !ano) return null;
   if(dia.length===1) dia='0'+dia;
   if(mes.length===1) mes='0'+mes;
+
   return `${dia}/${mes}/${ano}`;
 }
+
 
 function calcularOnline(statusPorDia){
   const valores = Object.values(statusPorDia);
@@ -740,6 +750,7 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
 
