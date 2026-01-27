@@ -222,7 +222,7 @@ async function carregarFiltros() {
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
         EMPRESA: i.EMPRESA || "",
-        STATUS: i.STATUS?.trim().toLowerCase() || "inativo",
+        STATUS: str(i.STATUS).trim().toLowerCase() || "inativo",
         MES: i.MES || i.J || ""  // coluna MES (ou J)
     }));
 
@@ -303,7 +303,7 @@ function aplicarFiltroMes(mes) {
 function filtrarManutencao() {
     dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
         const prefixo = key.split('|')[1];
-        return manutencaoData.some(m => (m.Prefixo || '').trim().toLowerCase() === prefixo.toLowerCase());
+        return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo.toLowerCase());
     });
     paginaAtual = 1;
     paginaBloco = 1;
@@ -474,7 +474,7 @@ function renderizarTabela(){
       else if(status==='inativo') conteudo=`<span class="status-box status-inativo"></span>`;
 
       const existeManut = manutencaoData.some(m=>{
-        const prefixo = (m.Prefixo||'').trim().toLowerCase();
+        const prefixo = str(m.Prefixo).trim().toLowerCase()
         const dataManut = normalizarData(m.Data);
         return prefixo===p.trim().toLowerCase() && dataManut===datasRelatorio[d];
       });
@@ -487,7 +487,10 @@ function renderizarTabela(){
     td.appendChild(trd);
   }
 }
-
+    
+function str(v) {
+  return v === null || v === undefined ? '' : String(v);
+}
 
 function renderizarPaginacao(){
   const pagDiv=document.getElementById('paginacao');
@@ -585,7 +588,7 @@ document.querySelector('#relatorio-dias').addEventListener('click', function(e){
     const dia = (indexTd + 1).toString().padStart(2,'0') + `/${mes}/${ano}`;
 
     const manutRegistro = manutencaoData.find(m => {
-        const mPrefixo = (m['Prefixo'] || '').trim().toLowerCase();
+        const mPrefixo = str(m['Prefixo'] || '').trim().toLowerCase();
         const mData = normalizarData(m['Data'] || '');
         return mPrefixo === prefixo.toLowerCase() && mData === dia;
     });
@@ -680,7 +683,7 @@ function aplicarFiltroToggle(tipo){
         dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
             const prefixo = key.split('|')[1].toLowerCase();
             if(tipo === 'manut'){
-                return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
+                return manutencaoData.some(m => str(m.Prefixo||'').trim().toLowerCase() === prefixo);
             } else if(tipo === 'verde'){
                 return Object.values(mapaPrefixos[key]).some(s => s === 'ok');
             } else if(tipo === 'vermelho'){
@@ -737,4 +740,5 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
