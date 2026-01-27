@@ -364,23 +364,32 @@ function aplicarFiltros(){
 }
 
 function normalizarData(data) {
-  if(!data) return null; // retorna null se não houver data
+  if (!data) return ''; // se estiver vazio ou undefined, retorna string vazia
   const partes = data.includes('-') ? data.split('-') : data.split('/');
-  if(partes.length !== 3) return null;
+  
+  if (partes.length !== 3) return ''; // se não tiver 3 partes, evita erro
 
   let dia, mes, ano;
-  if(partes[0].length === 4){ // formato YYYY-MM-DD
-    ano = partes[0]; mes = partes[1]; dia = partes[2];
+
+  if (partes[0].length === 4) {
+    // formato AAAA-MM-DD
+    ano = partes[0];
+    mes = partes[1];
+    dia = partes[2];
   } else {
-    dia = partes[0]; mes = partes[1]; ano = partes[2];
+    // formato DD/MM/AAAA
+    dia = partes[0];
+    mes = partes[1];
+    ano = partes[2];
   }
 
-  if(!dia || !mes || !ano) return null;
-  if(dia.length===1) dia='0'+dia;
-  if(mes.length===1) mes='0'+mes;
+  // adiciona zero à esquerda se precisar
+  if (dia.length === 1) dia = '0' + dia;
+  if (mes.length === 1) mes = '0' + mes;
 
   return `${dia}/${mes}/${ano}`;
 }
+
 
 
 function calcularOnline(statusPorDia){
@@ -750,6 +759,7 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
 
