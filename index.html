@@ -176,12 +176,9 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-let dadosOriginais=[], manutencaoData=[], mapaPrefixos={}, dadosFiltrados=[], paginaAtual=1, linhasPorPagina=20, paginaBloco=1;
-let ordemGaragemAsc = true;
-let ordemOriginal = [];
-let ordenacaoAtiva = null;
+let dadosOriginais=[], manutencaoData=[], dadosFiltrados=[], paginaAtual=1, linhasPorPagina=20;
 
-// correção: formatarMes declarada antes de ser usada
+// função para formatar meses
 function formatarMes(mes) {
     if (!mes) return "";
     const partes = mes.split('/');
@@ -192,20 +189,48 @@ function formatarMes(mes) {
     return mes;
 }
 
+// atualiza a barra de mês
 function atualizarTituloMes(mes) {
     document.querySelector('.month-bar').textContent = formatarMes(mes);
 }
-    
+
+// busca os dados da planilha
 async function fetchSheet(sheetName) {
   const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
-
   const res = await fetch(sheetURL);
   const text = await res.text();
-
-  const data = Papa.parse(text, { header:true, skipEmptyLines:true }).data;
-  return data;
+  return Papa.parse(text, { header:true, skipEmptyLines:true }).data;
 }
 
+// função que popula a tabela com base no mês
+function inicializarRelatorio(mesSelecionado) {
+    const tbodyFixo = document.querySelector('#relatorio-fixo tbody');
+    const tbodyDias = document.querySelector('#relatorio-dias tbody');
+    tbodyFixo.innerHTML = '';
+    tbodyDias.innerHTML = '';
+
+    dadosFiltrados = dadosOriginais.filter(d => d.MES === mesSelecionado);
+
+    dadosFiltrados.forEach(linha => {
+        // tabela fixa
+        const trFixo = document.createElement('tr');
+        trFixo.innerHTML = `
+            <td>${linha.EMPRESA}</td>
+            <td>${linha.PREFIXO}</td>
+            <td><div class="status-box ${linha.STATUS==='operante'?'status-ok':'status-inativo'}"></div></td>
+        `;
+        tbodyFixo.appendChild(trFixo);
+
+        // tabela dias (vazia, para agora)
+        const trDias = document.createElement('tr');
+        for(let i=1;i<=31;i++){
+            trDias.innerHTML += `<td></td>`;
+        }
+        tbodyDias.appendChild(trDias);
+    });
+}
+
+// carrega filtros de mês e garagem
 async function carregarFiltros() {
     const data = await fetchSheet('Pagina1');
     dadosOriginais = data.map(i => ({
@@ -214,13 +239,6 @@ async function carregarFiltros() {
         EMPRESA: i.EMPRESA || "",
         STATUS: (i.STATUS || "").toString().trim().toLowerCase() || "inativo",
         MES: i.MES || i.J || ""
-    }));
-
-    const manutDataRaw = await fetchSheet('manutencao');
-    manutencaoData = manutDataRaw.map(i => ({
-        Data: i.Data || "", Prefixo: i.Prefixo || "", Garagem: i.Garagem || "", Nome: i.Nome || "",
-        E: i.E || "", F: i.F || "", G: i.G || "", H: i.H || "", I: i.I || "", J: i.J || "",
-        K: i.K || "", L: i.L || "", M: i.M || "", N: i.N || "", O: i.O || "", P: i.P || ""
     }));
 
     const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
@@ -249,10 +267,8 @@ async function carregarFiltros() {
     garagens.forEach(g => selGaragem.innerHTML += `<option>${g}</option>`);
 }
 
+// chama carregamento inicial
 carregarFiltros();
 </script>
 </body>
 </html>
-
-
-
