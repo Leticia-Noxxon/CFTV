@@ -197,7 +197,7 @@ let ordemOriginal = [];
 let ordenacaoAtiva = null;
     
 async function fetchSheet(sheetName) {
-  const url = `https://docs.google.com/spreadsheets/d/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/gviz/tq?tqx=out:json&sheet=${sheetName}`;
+  const url = `https://docs.google.com/spreadsheets/d/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/export?format=csv`;
   const res = await fetch(url);
   const text = await res.text();
 
@@ -760,6 +760,7 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
 
