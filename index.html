@@ -194,10 +194,9 @@ function atualizarTituloMes(mes) {
     document.querySelector('.month-bar').textContent = formatarMes(mes);
 }
 
-// busca os dados da planilha
-async function fetchSheet(sheetName) {
-  const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
-  const res = await fetch(sheetURL);
+// busca os dados da planilha CSV
+async function fetchSheet(sheetURL) {
+  const res = await fetch(sheetURL.replace("/pubhtml","/pub?output=csv"));
   const text = await res.text();
   return Papa.parse(text, { header:true, skipEmptyLines:true }).data;
 }
@@ -217,11 +216,13 @@ function inicializarRelatorio(mesSelecionado) {
         trFixo.innerHTML = `
             <td>${linha.EMPRESA}</td>
             <td>${linha.PREFIXO}</td>
-            <td><div class="status-box ${linha.STATUS==='operante'?'status-ok':'status-inativo'}"></div></td>
+            <td>
+                <div class="status-box ${linha.STATUS==='operante'?'status-ok':linha.STATUS==='inativo'?'status-inativo':'status-manut'}"></div>
+            </td>
         `;
         tbodyFixo.appendChild(trFixo);
 
-        // tabela dias (vazia, para agora)
+        // tabela dias (vazia)
         const trDias = document.createElement('tr');
         for(let i=1;i<=31;i++){
             trDias.innerHTML += `<td></td>`;
@@ -232,15 +233,35 @@ function inicializarRelatorio(mesSelecionado) {
 
 // carrega filtros de mês e garagem
 async function carregarFiltros() {
-    const data = await fetchSheet('Pagina1');
-    dadosOriginais = data.map(i => ({
+    // URLs das abas
+    const urlPagina1 = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pubhtml?gid=0&single=true";
+    const urlManut = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pubhtml?gid=177056913&single=true";
+
+    const dataPagina1 = await fetchSheet(urlPagina1);
+    const dataManut = await fetchSheet(urlManut);
+
+    // mapeia Pagina1
+    const dadosCFTV = dataPagina1.map(i => ({
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
         EMPRESA: i.EMPRESA || "",
         STATUS: (i.STATUS || "").toString().trim().toLowerCase() || "inativo",
-        MES: i.MES || i.J || ""
+        MES: i.MES ? formatarMes(i.MES) : ""
     }));
 
+    // mapeia manutenção
+    manutencaoData = dataManut.map(i => ({
+        DATA: i.DATA || "",
+        PREFIXO: i.PREFIXO || "",
+        EMPRESA: i.EMPRESA || "",
+        STATUS: "manut",
+        MES: i.MES ? formatarMes(i.MES) : ""
+    }));
+
+    // combina tudo
+    dadosOriginais = [...dadosCFTV, ...manutencaoData];
+
+    // filtros de mês
     const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
     mesesUnicos.sort((a,b) => {
         const [ma, aa] = a.split('/').map(Number);
@@ -250,7 +271,7 @@ async function carregarFiltros() {
 
     const selMes = document.getElementById('filtroMes');
     selMes.innerHTML = '';
-    mesesUnicos.forEach(m => selMes.innerHTML += `<option value="${m}">${formatarMes(m)}</option>`);
+    mesesUnicos.forEach(m => selMes.innerHTML += `<option value="${m}">${m}</option>`);
 
     const ultimoMes = mesesUnicos[mesesUnicos.length - 1];
     if(ultimoMes) {
@@ -261,6 +282,7 @@ async function carregarFiltros() {
         document.querySelector('.month-bar').textContent = "Sem dados registrados";
     }
 
+    // filtros de garagem
     const garagens = [...new Set(dadosOriginais.map(d => d.EMPRESA))];
     const selGaragem = document.getElementById('filtroGaragem');
     selGaragem.innerHTML = '<option value="">Todas</option>';
