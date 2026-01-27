@@ -181,14 +181,7 @@ let ordemGaragemAsc = true;
 let ordemOriginal = [];
 let ordenacaoAtiva = null;
 
-async function fetchSheet(sheetName) {
-  const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
-  const res = await fetch(sheetURL);
-  const text = await res.text();
-  const data = Papa.parse(text, { header:true, skipEmptyLines:true }).data;
-  return data;
-}
-
+// correção: formatarMes declarada antes de ser usada
 function formatarMes(mes) {
     if (!mes) return "";
     const partes = mes.split('/');
@@ -199,36 +192,14 @@ function formatarMes(mes) {
     return mes;
 }
 
-function atualizarTituloMes(mes) {
-    document.querySelector('.month-bar').textContent = "Mês: " + formatarMes(mes);
-}
+async function fetchSheet(sheetName) {
+  const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
 
-function inicializarRelatorio(mes) {
-    dadosFiltrados = dadosOriginais.filter(d => d.MES === mes);
-    preencherTabela();
-}
+  const res = await fetch(sheetURL);
+  const text = await res.text();
 
-function preencherTabela() {
-    const tbodyFixo = document.querySelector('#relatorio-fixo tbody');
-    const tbodyDias = document.querySelector('#relatorio-dias tbody');
-    tbodyFixo.innerHTML = '';
-    tbodyDias.innerHTML = '';
-
-    dadosFiltrados.forEach(d => {
-        const trFixo = document.createElement('tr');
-        trFixo.innerHTML = `
-            <td>${d.EMPRESA}</td>
-            <td>${d.PREFIXO}</td>
-            <td class="${d.STATUS === 'operante' ? 'status-ok' : 'status-inativo'}"></td>
-        `;
-        tbodyFixo.appendChild(trFixo);
-
-        const trDias = document.createElement('tr');
-        for(let dia=1; dia<=31; dia++) {
-            trDias.innerHTML += `<td></td>`;
-        }
-        tbodyDias.appendChild(trDias);
-    });
+  const data = Papa.parse(text, { header:true, skipEmptyLines:true }).data;
+  return data;
 }
 
 async function carregarFiltros() {
@@ -278,6 +249,5 @@ carregarFiltros();
 </script>
 </body>
 </html>
-
 
 
