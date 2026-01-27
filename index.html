@@ -199,7 +199,7 @@ async function carregarFiltros() {
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
         EMPRESA: i.EMPRESA || "",
-        STATUS: str(i.STATUS).trim().toLowerCase() || "inativo",
+        STATUS: (i.STATUS || "").toString().trim().toLowerCase() || "inativo",
         MES: i.MES || i.J || ""
     }));
 
@@ -240,3 +240,4 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
