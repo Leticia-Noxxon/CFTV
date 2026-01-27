@@ -226,11 +226,33 @@ function inicializarRelatorio(mesSelecionado) {
 }
 
 async function carregarFiltros() {
-    const urlPagina1 = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pubhtml?gid=0&single=true";
-    const urlManut = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pubhtml?gid=177056913&single=true";
+  const apiKey = "AIzaSyA2_4yYzlkX4ZfYJtTLnGiFNZAXC1lBSq0";
+  const sheetId = "1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI";
 
-    const dataPagina1 = await fetchSheet(urlPagina1);
-    const dataManut = await fetchSheet(urlManut);
+  // Pega todos os dados da aba Página1
+  const urlPagina1 = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Página1?key=${apiKey}`;
+  // Pega todos os dados da aba Manut
+  const urlManut   = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Manut?key=${apiKey}`;
+
+  const dataPagina1 = await fetch(urlPagina1).then(r => r.json());
+  const dataManut   = await fetch(urlManut).then(r => r.json());
+
+  console.log("Página1:", dataPagina1.values);
+  console.log("Manut:", dataManut.values);
+
+  // Exemplo: transformar em tabela HTML
+  const tabela = document.getElementById("tabelaPagina1");
+  dataPagina1.values.forEach(linha => {
+    const tr = document.createElement("tr");
+    linha.forEach(celula => {
+      const td = document.createElement("td");
+      td.textContent = celula;
+      tr.appendChild(td);
+    });
+    tabela.appendChild(tr);
+  });
+}
+
 
     // ===================== CORREÇÃO AQUI =====================
     const dadosCFTV = dataPagina1.map(i => ({
@@ -282,4 +304,5 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
