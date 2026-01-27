@@ -192,6 +192,10 @@ function formatarMes(mes) {
     return mes;
 }
 
+function atualizarTituloMes(mes) {
+    document.querySelector('.month-bar').textContent = formatarMes(mes);
+}
+    
 async function fetchSheet(sheetName) {
   const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
 
@@ -249,5 +253,6 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
