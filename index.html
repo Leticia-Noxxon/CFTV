@@ -195,10 +195,29 @@ let dadosOriginais=[], manutencaoData=[], mapaPrefixos={}, dadosFiltrados=[], pa
 let ordemGaragemAsc = true;
 let ordemOriginal = [];
 let ordenacaoAtiva = null;
+    
+async function fetchSheet(sheetName) {
+  const url = `https://docs.google.com/spreadsheets/d/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/gviz/tq?tqx=out:json&sheet=${sheetName}`;
+  const res = await fetch(url);
+  const text = await res.text();
+
+  const json = JSON.parse(text.substring(47).slice(0, -2));
+
+  const headers = json.table.cols.map(c => c.label);
+  const rows = json.table.rows.map(r => {
+    const obj = {};
+    r.c.forEach((cell, i) => {
+      obj[headers[i]] = cell ? cell.v : "";
+    });
+    return obj;
+  });
+
+  return rows;
+}
 
 async function carregarFiltros() {
-    const res = await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Pagina1');
-    const data = await res.json();
+    
+    const data = await fetchSheet('Pagina1');
     dadosOriginais = data.map(i => ({
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
@@ -207,8 +226,8 @@ async function carregarFiltros() {
         MES: i.MES || i.J || ""  // coluna MES (ou J)
     }));
 
-    const manutRes = await fetch('https://opensheet.elk.sh/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/Manutencao');
-    const manutDataRaw = await manutRes.json();
+    
+    const manutDataRaw = await fetchSheet('Manutencao');
     manutencaoData = manutDataRaw.map(i => ({
         Data: i.Data || "", Prefixo: i.Prefixo || "", Garagem: i.Garagem || "", Nome: i.Nome || "",
         E: i.E || "", F: i.F || "", G: i.G || "", H: i.H || "", I: i.I || "", J: i.J || "",
