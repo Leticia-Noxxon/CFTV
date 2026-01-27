@@ -683,7 +683,7 @@ function aplicarFiltroToggle(tipo){
         dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
             const prefixo = key.split('|')[1].toLowerCase();
             if(tipo === 'manut'){
-                return manutencaoData.some(m => str(m.Prefixo||'').trim().toLowerCase() === prefixo);
+                return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo);
             } else if(tipo === 'verde'){
                 return Object.values(mapaPrefixos[key]).some(s => s === 'ok');
             } else if(tipo === 'vermelho'){
@@ -720,7 +720,7 @@ document.getElementById('btnFiltroManut').addEventListener('click', function(){
         filtroAtivo = 'manut';
         dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
             const prefixo = key.split('|')[1].toLowerCase();
-            return manutencaoData.some(m => (m.Prefixo||'').trim().toLowerCase() === prefixo);
+            return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo);
         });
     }
     paginaAtual = 1;
@@ -740,5 +740,6 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
