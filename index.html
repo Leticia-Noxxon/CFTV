@@ -218,7 +218,7 @@ async function fetchSheet(sheetName) {
 async function carregarFiltros() {
         
     const data = await fetchSheet('Pagina1');
-    console.log('Dados da planilha Pagina1:",data);
+    
     dadosOriginais = data.map(i => ({
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
@@ -760,6 +760,7 @@ carregarFiltros();
 </script>
 </body>
 </html>
+
 
 
 
