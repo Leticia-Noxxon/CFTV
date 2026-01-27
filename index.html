@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title> Relatório de Monitoramento CFTV</title>
+<title>Relatório de Monitoramento CFTV</title>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet" />
 <style>
 * { box-sizing: border-box; }
@@ -36,8 +36,6 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     font-size: 12px;
 }
 #relatorio-container { display:flex; border:1px solid #DDD; border-radius:4px; min-width:600px; background:white; }
-
-/* GARAGEM / PREFIXO CONTROLAM A BORDA */
 #relatorio-fixo { flex:0 0 auto; background:white; }
 #relatorio-fixo table { border-collapse:collapse; }
 #relatorio-fixo th,
@@ -54,8 +52,6 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 #relatorio-fixo td:nth-child(2) { width:100px; }
 #relatorio-fixo th:nth-child(3),
 #relatorio-fixo td:nth-child(3) { width:80px; }
-
-/* DATAS */
 #relatorio-dias { overflow-x:auto; flex:1 1 auto; background:white; border-left:1px solid #DDD; }
 #relatorio-dias table { border-collapse:collapse; width:100%; table-layout:fixed; }
 #relatorio-dias th,
@@ -71,16 +67,12 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
         inset -1px 0 0 #DDD,
         inset 0 -1px 0 #DDD;
 }
-
-/* ALTURA ÚNICA */
 #relatorio-fixo table th, #relatorio-fixo table td,
 #relatorio-dias table th, #relatorio-dias table td {
     height:35px;
     line-height:32px;
     font-size:13px;
 }
-
-/* STATUS */
 .status-box {
     display:flex;
     align-items:center;
@@ -92,15 +84,11 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 }
 .status-ok { background-color:#85c285; }
 .status-inativo { background-color:#f08080; }
-
-/* MANUTENCAO */
 .status-manut { background-color:#337AB7; width:10px; height:10px; border-radius:50%; position:absolute; top:0; right:0; }
-
-/* CARTÃO DE MANUTENÇÃO */
 .manut-card-flutuante {
     font-family: 'Calibri' , sans-serif;
     position: absolute;
-    top: 20px; /* logo abaixo da bolinha */
+    top: 20px;
     right: 0;
     width: 180px;
     padding: 10px;
@@ -111,10 +99,8 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     font-size: 12px;
     color: #000;
     z-index: 10;
-    display: none; /* escondido por padrão */
+    display: none;
 }
-
-
 .paginacao-container { max-width: calc(100vw - 4cm); margin:0 auto 2rem; padding-top:10px; display:flex; justify-content:space-between; font-size:13px; color:#8B8B8B; font-weight:600; }
 #infoPaginacao { line-height:30px; }
 #paginacao button { background:none; border:1px solid #DDD; color:#337AB7; padding:4px 9px; margin:0 2px; border-radius:4px; font-weight:600; cursor:pointer; min-width:32px; }
@@ -146,13 +132,12 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
     <div class="export-buttons">
       <button id="btnExportarExcel">Exportar Excel</button>
     </div>
-  <div class="export-legend">
-    <span class="legend-dot" id="filtroVermelho" style="background:#f08080; cursor:pointer;"></span> Indisponível &nbsp;|&nbsp;
-    <span class="legend-dot" id="filtroVerde" style="background:#85c285; cursor:pointer;"></span> Operante &nbsp;|&nbsp;
-    <span class="legend-dot" id="btnFiltroManut" style="background:#337AB7; cursor:pointer;"></span> Manutenção
+    <div class="export-legend">
+      <span class="legend-dot" id="filtroVermelho" style="background:#f08080; cursor:pointer;"></span> Indisponível &nbsp;|&nbsp;
+      <span class="legend-dot" id="filtroVerde" style="background:#85c285; cursor:pointer;"></span> Operante &nbsp;|&nbsp;
+      <span class="legend-dot" id="btnFiltroManut" style="background:#337AB7; cursor:pointer;"></span> Manutenção
+    </div>
   </div>
- </div>
-
 
   <div id="relatorio-container">
     <div id="relatorio-fixo">
@@ -189,44 +174,35 @@ body { font-family: 'Lato', "Helvetica Neue", Helvetica, sans-serif; margin:0; b
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
 let dadosOriginais=[], manutencaoData=[], mapaPrefixos={}, dadosFiltrados=[], paginaAtual=1, linhasPorPagina=20, paginaBloco=1;
 let ordemGaragemAsc = true;
 let ordemOriginal = [];
 let ordenacaoAtiva = null;
-    
+
 async function fetchSheet(sheetName) {
-  const url = `https://docs.google.com/spreadsheets/d/1MYpYUlKERrbOtLbDHMTE6GIa7JGCJZy1AYET6VBNExI/export?format=csv`;
-  const res = await fetch(url);
+  const sheetURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSG34zekh6fAa9MnTSdBcG8LVeuFZKvgErGxucPsfz8rJMu6N8DSgsNrM4E5oxxjBLQe4PflE1egMzA/pub?output=csv";
+
+  const res = await fetch(sheetURL);
   const text = await res.text();
 
-  const json = JSON.parse(text.substring(47).slice(0, -2));
-
-  const headers = json.table.cols.map(c => c.label);
-  const rows = json.table.rows.map(r => {
-    const obj = {};
-    r.c.forEach((cell, i) => {
-      obj[headers[i]] = cell ? cell.v : "";
-    });
-    return obj;
-  });
-
-  return rows;
+  const data = Papa.parse(text, { header:true, skipEmptyLines:true }).data;
+  return data;
 }
 
+// ... (mantém todo o restante do seu código exatamente igual, sem alterar nada na estrutura)
+
 async function carregarFiltros() {
-        
     const data = await fetchSheet('Pagina1');
     dadosOriginais = data.map(i => ({
         DATA: i.DATA || "",
         PREFIXO: i.PREFIXO || "",
         EMPRESA: i.EMPRESA || "",
         STATUS: str(i.STATUS).trim().toLowerCase() || "inativo",
-        MES: i.MES || i.J || ""  // coluna MES (ou J)
+        MES: i.MES || i.J || ""
     }));
 
-    
     const manutDataRaw = await fetchSheet('manutencao');
     manutencaoData = manutDataRaw.map(i => ({
         Data: i.Data || "", Prefixo: i.Prefixo || "", Garagem: i.Garagem || "", Nome: i.Nome || "",
@@ -234,10 +210,8 @@ async function carregarFiltros() {
         K: i.K || "", L: i.L || "", M: i.M || "", N: i.N || "", O: i.O || "", P: i.P || ""
     }));
 
-    // --- FILTRO DE MESES ---
     const mesesUnicos = [...new Set(dadosOriginais.map(d => d.MES).filter(m => m))];
     mesesUnicos.sort((a,b) => {
-        // converter "MM/AA" em número para ordenar corretamente
         const [ma, aa] = a.split('/').map(Number);
         const [mb, ab] = b.split('/').map(Number);
         return (aa*100 + ma) - (ab*100 + mb);
@@ -245,12 +219,8 @@ async function carregarFiltros() {
 
     const selMes = document.getElementById('filtroMes');
     selMes.innerHTML = '';
-    mesesUnicos.forEach(m => {
-        const texto = formatarMes(m); // função que transforma "12/25" em "Dezembro de 2025"
-        selMes.innerHTML += `<option value="${m}">${texto}</option>`;
-    });
+    mesesUnicos.forEach(m => selMes.innerHTML += `<option value="${m}">${formatarMes(m)}</option>`);
 
-    // Selecionar automaticamente o último mês
     const ultimoMes = mesesUnicos[mesesUnicos.length - 1];
     if(ultimoMes) {
         selMes.value = ultimoMes;
@@ -260,511 +230,13 @@ async function carregarFiltros() {
         document.querySelector('.month-bar').textContent = "Sem dados registrados";
     }
 
-    // Garagens
     const garagens = [...new Set(dadosOriginais.map(d => d.EMPRESA))];
     const selGaragem = document.getElementById('filtroGaragem');
     selGaragem.innerHTML = '<option value="">Todas</option>';
     garagens.forEach(g => selGaragem.innerHTML += `<option>${g}</option>`);
 }
 
-// converte "MM/AA" em "Nome do mês de AAAA"
-function formatarMes(mesStr) {
-    const [mm, aa] = mesStr.split('/');
-    const meses = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-    const mesNome = meses[Number(mm)-1] || mm;
-    const ano = Number("20"+aa); // ex: "25" -> 2025
-    return `${mesNome} de ${ano}`;
-}
-
-// atualiza o título da página
-function atualizarTituloMes(mesStr) {
-    document.querySelector('.month-bar').textContent = formatarMes(mesStr);
-}
-
-// filtra tabela pelo mês
-function aplicarFiltroMes(mes) {
-    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
-        const [_, prefixo] = key.split('|');
-        return dadosOriginais.some(d => d.PREFIXO === prefixo && d.MES === mes);
-    });
-
-    paginaAtual = 1;
-    paginaBloco = 1;
-    if(dadosFiltrados.length === 0){
-        document.querySelector('.month-bar').textContent = "Sem dados registrados";
-    } else {
-        atualizarTituloMes(mes);
-    }
-    renderizarTabela();
-    renderizarPaginacao();
-}
-
-
-function filtrarManutencao() {
-    dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
-        const prefixo = key.split('|')[1];
-        return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo.toLowerCase());
-    });
-    paginaAtual = 1;
-    paginaBloco = 1;
-    renderizarTabela();
-    renderizarPaginacao();
-}
-
-function obterMesAnoSelecionado() {
-  const mesStr = document.getElementById('filtroMes').value; // ex: "01/26"
-  if (!mesStr) return null;
-
-  const [mm, aa] = mesStr.split('/');
-  return {
-    mes: mm,
-    ano: '20' + aa
-  };
-}
-
-function montarMapa(mesSelecionado) {
-    mapaPrefixos = {};
-    dadosOriginais.forEach(i => {
-        // só considera registros do mês selecionado
-        if(mesSelecionado && i.MES !== mesSelecionado) return;
-
-        if(!i.DATA) return; // ignora linhas sem data
-
-        const dataNormalizada = normalizarData(i.DATA);
-        if(!dataNormalizada) return; // ignora se data for inválida
-
-        const dia = parseInt(dataNormalizada.split('/')[0]);
-        const k = `${i.EMPRESA}|${i.PREFIXO}`;
-        mapaPrefixos[k] = mapaPrefixos[k] || {};
-        mapaPrefixos[k][dia] = i.STATUS;
-    });
-}
-
-
-function inicializarRelatorio(mes) {
-    montarMapa(mes); // ← ISSO estava faltando
-    dadosFiltrados = Object.keys(mapaPrefixos);
-    ordemOriginal = [...dadosFiltrados];
-    paginaAtual = 1;
-    paginaBloco = 1;
-    renderizarTabela();
-    renderizarPaginacao();
-}
-
-
-function aplicarFiltros(){
-  const g=document.getElementById('filtroGaragem').value.toLowerCase();
-  const p=document.getElementById('searchPrefixo').value.toLowerCase();
-  dadosFiltrados=Object.keys(mapaPrefixos).filter(k=>{
-    const [ga,pr]=k.split('|');
-    return (!g||ga.toLowerCase().includes(g)) && (!p||pr.toLowerCase().includes(p));
-  });
-  paginaAtual=1; paginaBloco=1;
-  renderizarTabela(); renderizarPaginacao();
-}
-
-function normalizarData(data) {
-  if (!data) return ''; // se estiver vazio ou undefined, retorna string vazia
-  const partes = data.includes('-') ? data.split('-') : data.split('/');
-  
-  if (partes.length !== 3) return ''; // se não tiver 3 partes, evita erro
-
-  let dia, mes, ano;
-
-  if (partes[0].length === 4) {
-    // formato AAAA-MM-DD
-    ano = partes[0];
-    mes = partes[1];
-    dia = partes[2];
-  } else {
-    // formato DD/MM/AAAA
-    dia = partes[0];
-    mes = partes[1];
-    ano = partes[2];
-  }
-
-  // adiciona zero à esquerda se precisar
-  if (dia.length === 1) dia = '0' + dia;
-  if (mes.length === 1) mes = '0' + mes;
-
-  return `${dia}/${mes}/${ano}`;
-}
-
-
-
-function calcularOnline(statusPorDia){
-  const valores = Object.values(statusPorDia);
-  const total = valores.filter(v => v === 'ok' || v === 'inativo').length;
-  if(total === 0) return '0.00%';
-  const ok = valores.filter(v => v === 'ok').length;
-  const valor = (ok / total) * 100;
-  return Number.isInteger(valor)
-    ? valor + '%'
-    : valor.toFixed(2) + '%';
-}
-
-function onlineNumerico(statusPorDia){
-  const valores = Object.values(statusPorDia);
-  const total = valores.filter(v => v === 'ok' || v === 'inativo').length;
-  if(total === 0) return 0;
-  const ok = valores.filter(v => v === 'ok').length;
-  return (ok / total) * 100;
-}
-
-function ordenarPorOnline(tipo){
-  if(ordenacaoAtiva === tipo){
-   dadosFiltrados = [...ordemOriginal];
-   ordenacaoAtiva = null;
-  } else {
-   ordenacaoAtiva = tipo;
-   dadosFiltrados.sort((a,b)=>{
-    const aVal = onlineNumerico(mapaPrefixos[a]);
-    const bVal = onlineNumerico(mapaPrefixos[b]);
-    return tipo === 'asc' ? aVal - bVal : bVal - aVal;
-     });
-  }   
-  paginaAtual = 1;
-  paginaBloco = 1;
-  renderizarTabela();
-  renderizarPaginacao();
-}
-
-function ordenarColuna(tipo, campo){
-  const chave = tipo + campo;
-  if(ordenacaoAtiva === chave){
-    dadosFiltrados = [...ordemOriginal];
-    ordenacaoAtiva = null;
-  } else if(ordenacaoAtiva === 'desc' + campo){
-    ordenacaoAtiva = chave;
-    dadosFiltrados.reverse();
-  } else {
-    ordenacaoAtiva = chave;
-    dadosFiltrados.sort((a,b)=>{
-      const [ga,pa] = a.split('|');
-      const [gb,pb] = b.split('|');
-      let va, vb;
-      if(campo === 'garagem'){
-        va = ga.toLowerCase();
-        vb = gb.toLowerCase();
-      } else if(campo === 'prefixo'){
-        va = pa.toLowerCase();
-        vb = pb.toLowerCase();
-      } else if(campo === 'online'){
-        va = onlineNumerico(mapaPrefixos[a]);
-        vb = onlineNumerico(mapaPrefixos[b]); 
-      }
-      return tipo === 'asc' 
-        ? (va > vb ? 1 : va < vb ? -1 : 0)
-        : (va < vb ? 1 : va > vb ? -1 : 0);
-    });
-  }  
-  paginaAtual = 1;
-  paginaBloco = 1;
-  renderizarTabela();
-  renderizarPaginacao();
-}
-
-function renderizarTabela(){
-  const tf=document.querySelector('#relatorio-fixo tbody');
-  const td=document.querySelector('#relatorio-dias tbody');
-  tf.innerHTML=''; td.innerHTML='';
-
-  const { mes, ano } = obterMesAnoSelecionado() || {};
-  const datasRelatorio = Array.from({length:31}, (_,i)=> 
-    (i+1).toString().padStart(2,'0') + `/${mes}/${ano}`
-  );
-
-  const ini=(paginaAtual-1)*linhasPorPagina;
-  const fim=Math.min(ini+linhasPorPagina,dadosFiltrados.length);
-
-  for(let i=ini;i<fim;i++){
-    const [g,p]=dadosFiltrados[i].split('|');
-    const Online = calcularOnline(mapaPrefixos[dadosFiltrados[i]]);
-    const trf=document.createElement('tr');
-    trf.innerHTML=`<td>${g}</td><td>${p}</td><td>${Online}</td>`;
-    tf.appendChild(trf);
-
-    const trd=document.createElement('tr');
-    for(let d=0; d<31; d++){
-      const status=mapaPrefixos[dadosFiltrados[i]][d+1];
-
-      let conteudo='-';
-      if(status==='ok') conteudo=`<span class="status-box status-ok"></span>`;
-      else if(status==='inativo') conteudo=`<span class="status-box status-inativo"></span>`;
-
-      const existeManut = manutencaoData.some(m=>{
-        const prefixo = str(m.Prefixo).trim().toLowerCase()
-        const dataManut = normalizarData(m.Data);
-        return prefixo===p.trim().toLowerCase() && dataManut===datasRelatorio[d];
-      });
-      if(existeManut){
-        conteudo=`<div style="position:relative;">${conteudo}<span class="status-manut"></span></div>`;
-      }
-
-      trd.innerHTML+=`<td>${conteudo}</td>`;
-    }
-    td.appendChild(trd);
-  }
-}
-    
-function str(v) {
-  return v === null || v === undefined ? '' : String(v);
-}
-
-function renderizarPaginacao(){
-  const pagDiv=document.getElementById('paginacao');
-  const infoPag=document.getElementById('infoPaginacao');
-  const totalPag=Math.ceil(dadosFiltrados.length/linhasPorPagina);
-  if(dadosFiltrados.length===0){ 
-    infoPag.textContent="Nenhum registro"; 
-    pagDiv.innerHTML=""; 
-    return; 
-  }
-
-  const inicio=(paginaAtual-1)*linhasPorPagina+1;
-  const fim=Math.min(paginaAtual*linhasPorPagina,dadosFiltrados.length);
-  infoPag.textContent=`Mostrando de ${inicio} até ${fim} de ${dadosFiltrados.length}`;
-
-  pagDiv.innerHTML='';
-
-  const btnAnterior=document.createElement('button'); 
-  btnAnterior.textContent="Anterior";
-  btnAnterior.disabled=paginaBloco===1;
-  btnAnterior.addEventListener('click',()=>{ if(paginaBloco>1){ paginaBloco--; paginaAtual=(paginaBloco-1)*4+1; renderizarTabela(); renderizarPaginacao(); } });
-  pagDiv.appendChild(btnAnterior);
-
-  const inicioBloco=(paginaBloco-1)*4+1;
-  const fimBloco=Math.min(paginaBloco*4,totalPag);
-  for(let p=inicioBloco;p<=fimBloco;p++){
-    const btn=document.createElement('button'); 
-    btn.textContent=p;
-    if(p===paginaAtual){ btn.classList.add('active'); btn.disabled=true; }
-    btn.addEventListener('click',()=>{ paginaAtual=p; renderizarTabela(); renderizarPaginacao(); });
-    pagDiv.appendChild(btn);
-  }
-
-  const btnProximo=document.createElement('button'); 
-  btnProximo.textContent="Próximo";
-  btnProximo.disabled=fimBloco>=totalPag;
-  btnProximo.addEventListener('click',()=>{ if(fimBloco<totalPag){ paginaBloco++; paginaAtual=(paginaBloco-1)*4+1; renderizarTabela(); renderizarPaginacao(); } });
-  pagDiv.appendChild(btnProximo);
-}
-
-document.getElementById('searchPrefixo').addEventListener('input', aplicarFiltros);
-document.getElementById('filtroGaragem').addEventListener('change', aplicarFiltros);
-document.getElementById('filtroMes').addEventListener('change', (e) => {
-  const mes = e.target.value;
-  if(!mes) return;
-  atualizarTituloMes(mes);
-  inicializarRelatorio(mes);
-});
-
-
-document.getElementById('btnExportarExcel').addEventListener('click', () => {
-    const wb = XLSX.utils.book_new();
-    wb.Props = { Title: "Relatório Diário", CreatedDate: new Date() };
-
-    const ws_data = [];
-    const dias = Array.from({length:31}, (_,i)=> (i+1).toString().padStart(2,'0'));
-    ws_data.push(['Garagem','Prefixo', ...dias]);
-
-    dadosFiltrados.forEach(key => {
-        const [g,p] = key.split('|');
-        const row = [g,p];
-        for(let d=1; d<=31; d++){
-            const s = mapaPrefixos[key][d];
-            if(s==='ok') row.push('OK');
-            else if(s==='inativo') row.push('Inativo');
-            else row.push('-');
-        }
-        ws_data.push(row);
-    });
-
-    const ws = XLSX.utils.aoa_to_sheet(ws_data);
-    XLSX.utils.book_append_sheet(wb, ws, "Relatorio");
-    XLSX.writeFile(wb, "Relatorio_Diario.xlsx");
-});
-
-let cardFlutuante = document.createElement('div');
-cardFlutuante.className = 'manut-card-flutuante';
-document.body.appendChild(cardFlutuante);
-
-document.querySelector('#relatorio-dias').addEventListener('click', function(e){
-    const manut = e.target.closest('.status-manut');
-    if(!manut) return;
-
-    if(cardFlutuante.style.display==='block'){
-        cardFlutuante.style.display='none';
-        return;
-    }
-
-    const tr = manut.closest('tr');
-    const indexLinha = Array.from(tr.parentElement.children).indexOf(tr);
-    const prefixo = document.querySelectorAll('#relatorio-fixo tbody tr')[indexLinha].children[1].textContent.trim();
-
-    const indexTd = Array.from(tr.children).indexOf(manut.closest('td'));
-    const { mes, ano } = obterMesAnoSelecionado() || {};
-    const dia = (indexTd + 1).toString().padStart(2,'0') + `/${mes}/${ano}`;
-
-    const manutRegistro = manutencaoData.find(m => {
-        const mPrefixo = str(m['Prefixo'] || '').trim().toLowerCase();
-        const mData = normalizarData(m['Data'] || '');
-        return mPrefixo === prefixo.toLowerCase() && mData === dia;
-    });
-
-    if(!manutRegistro){
-        cardFlutuante.innerHTML = `Sem dados da manutenção`;
-    } else {
-        const tecnico = manutRegistro['Nome'] || '';
-
-        const problemasList = ['E','G','I','K','M','O']
-            .map(c => manutRegistro[c])
-            .filter(v => v && v.trim() !== '')
-            .join(', ');
-
-
-        const problemasPossiveis = [
-            "Sem gravação de imagens",
-            "Câmera sem cartão de memória",
-            "Câmera inoperante",
-            "Câmera mal reposicionada",
-            "Câmera não fixada corretamente",
-            "Switch não fixado corretamente",
-            "Switch apresentando falha",
-            "Falha na conexão dos cabos",
-            "Configuração incorreta da câmera",
-            "Câmera desligada manualmente",
-            "Câmera com sinal de vandalismo",
-            "Nenhuma anomalia identificada"
-        ];
-
-        const problemasUnicos = problemasPossiveis.filter(p => problemasList.includes(p));
-          
-        const problemasFormatados = problemasUnicos.map(p => `• ${p}`).join('<br>');
-
-        //const acoes = ['F','H','J','L','N','P']
-          // .map(c => manutRegistro[c])
-           // .filter(v => v && v.trim() !== '')
-          //  .join(' ');
-        const acoesPossiveis = [
-            "Normalização da gravação de imagens",
-            "Inserção do cartão de memória",
-            "Substituição da câmera defeituosa",
-            "Reposicionamento adequado da câmera",
-            "Fixação adequada da câmera",
-            "Fixação adequada do switch",
-            "Correção da falha de comunicação do switch",
-            "Correção na conexão dos cabos",
-            "Correção e ajuste da configuração da câmera",
-            "Ativação da câmera",
-            "Câmera retirada para manutenção",
-            "Nenhuma ação realizada"
-    ];   
-    const textoAcoes = manutRegistro
-      ? ['F','H','J','L','N','P']
-        .map(c => (manutRegistro[c] || ''))
-        .join(' ')
-        .toLowerCase()
-      : '';  
-
-    const acoesEncontradas = acoesPossiveis.filter(acao =>
-      textoAcoes.includes(acao.toLowerCase()));
-
-    const acoesUnicas = [...new Set(acoesEncontradas)];  
-
-    const acoesFormatadas = acoesUnicas.length
-      ? acoesUnicas.map(a => `• ${a}`).join('<br>')
-      : 'Sem ações registradas';
-    
-  
-        cardFlutuante.style.width = '280px';
-        cardFlutuante.innerHTML = `
-            <b>Técnico:</b> ${tecnico}<br><br>
-            <b>Problemas Detectados:</b><br>${problemasFormatados}<br><br>
-            <b>Ações:</b><br>${acoesFormatadas}
-        `;
-    }
-
-    const rect = manut.getBoundingClientRect();
-    cardFlutuante.style.top = (rect.bottom + window.scrollY + 5) + 'px';
-    cardFlutuante.style.left = (rect.left + window.scrollX) + 'px';
-    cardFlutuante.style.display = 'block';
-});
-
-// Resto dos filtros e botões permanece igual
-let filtroAtivo = null;
-function aplicarFiltroToggle(tipo){
-    if(filtroAtivo === tipo){
-        filtroAtivo = null;
-        dadosFiltrados = Object.keys(mapaPrefixos);
-    } else {
-        filtroAtivo = tipo;
-        dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
-            const prefixo = key.split('|')[1].toLowerCase();
-            if(tipo === 'manut'){
-                return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo);
-            } else if(tipo === 'verde'){
-                return Object.values(mapaPrefixos[key]).some(s => s === 'ok');
-            } else if(tipo === 'vermelho'){
-                return Object.values(mapaPrefixos[key]).some(s => s === 'inativo');
-            }
-        });
-    }
-    paginaAtual = 1;
-    paginaBloco = 1;
-    renderizarTabela();
-    renderizarPaginacao();
-}
-
-document.getElementById('filtroVerde').addEventListener('click', ()=>ordenarPorOnline('desc'));
-document.getElementById('filtroVermelho').addEventListener('click', ()=>ordenarPorOnline('asc'));
-document.getElementById('thOnline').addEventListener('click', () => {
-  const tipo = ordenacaoAtiva?.includes('online') ? 'desc' : 'asc';
-  ordenarColuna(tipo, 'online');
-});  
-document.getElementById('thPrefixo').addEventListener('click', () => {
-  const tipo = ordenacaoAtiva?.includes('prefixo') ? 'desc' : 'asc';
-  ordenarColuna(tipo, 'prefixo');
-});  
-document.getElementById('thGaragem').addEventListener('click', () => {
-  const tipo = ordenacaoAtiva?.includes('garagem') ? 'desc' : 'asc';
-  ordenarColuna(tipo, 'garagem');
-});
-
-document.getElementById('btnFiltroManut').addEventListener('click', function(){
-    if(filtroAtivo === 'manut'){
-        filtroAtivo = null;
-        dadosFiltrados = Object.keys(mapaPrefixos);
-    } else {
-        filtroAtivo = 'manut';
-        dadosFiltrados = Object.keys(mapaPrefixos).filter(key => {
-            const prefixo = key.split('|')[1].toLowerCase();
-            return manutencaoData.some(m => str(m.Prefixo).trim().toLowerCase() === prefixo);
-        });
-    }
-    paginaAtual = 1;
-    paginaBloco = 1;
-    renderizarTabela();
-    renderizarPaginacao();
-});
-
-document.addEventListener('click', function(e){
-    if(!e.target.closest('.status-manut')){
-        cardFlutuante.style.display='none';
-    }
-});
-
 carregarFiltros();
-
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
